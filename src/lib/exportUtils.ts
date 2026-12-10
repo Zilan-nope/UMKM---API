@@ -1,5 +1,5 @@
 import * as XLSX from 'xlsx';
-import type { StoredDataset } from '../context/AppContext';
+import type { SavedDataset } from './datasetStorage';
 import type { UnifiedBusinessSnapshot } from './analyticsEngine';
 import { formatFullRupiah } from './formatters';
 
@@ -12,19 +12,24 @@ function sanitizeFileName(name: string): string {
   );
 }
 
-function triggerCsvDownload(fileName: string, headers: string[], rows: (string | number)[][]): void {
+function triggerCsvDownload(
+  fileName: string,
+  headers: string[],
+  rows: (string | number)[][]
+): void {
   const csvLines = [
     headers.join(','),
-    ...rows.map((r) =>
-      r
+    ...rows.map((row) =>
+      row
         .map((cell) => {
-          const str = String(cell ?? '');
-          return str.includes(',') || str.includes('"') ? `"${str.replace(/"/g, '""')}"` : str;
+          const value = String(cell ?? '');
+          return value.includes(',') || value.includes('"')
+            ? `"${value.replace(/"/g, '""')}"`
+            : value;
         })
         .join(',')
     ),
   ];
-
   const blob = new Blob(['\uFEFF' + csvLines.join('\n')], {
     type: 'text/csv;charset=utf-8;',
   });
@@ -80,8 +85,7 @@ export function downloadSampleFinanceCsv(): void {
 }
 
 export function downloadUmkmTemplateXlsx(): void {
-  const wb = XLSX.utils.book_new();
-
+  const workbook = XLSX.utils.book_new();
   const salesTemplate = [
     {
       Tanggal: '2026-11-16',
@@ -102,7 +106,6 @@ export function downloadUmkmTemplateXlsx(): void {
       Total: 108000,
     },
   ];
-
   const inventoryTemplate = [
     {
       Nama_Barang: 'Beras Pandan Wangi 5kg',
@@ -121,7 +124,6 @@ export function downloadUmkmTemplateXlsx(): void {
       Harga_Jual: 36000,
     },
   ];
-
   const financeTemplate = [
     {
       Tanggal: '2026-11-16',
@@ -138,7 +140,6 @@ export function downloadUmkmTemplateXlsx(): void {
       Nominal: 50000,
     },
   ];
-
   const employeeTemplate = [
     {
       Nama_Karyawan: 'Siti Aminah',
@@ -147,23 +148,21 @@ export function downloadUmkmTemplateXlsx(): void {
     },
   ];
 
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(salesTemplate), 'Penjualan');
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(inventoryTemplate), 'Produk_Stok');
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(financeTemplate), 'Pembelian_Kas');
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(employeeTemplate), 'Karyawan');
-
-  XLSX.writeFile(wb, 'Template_Pembukuan_UMKM.xlsx');
+  XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet(salesTemplate), 'Penjualan');
+  XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet(inventoryTemplate), 'Produk_Stok');
+  XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet(financeTemplate), 'Pembelian_Kas');
+  XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet(employeeTemplate), 'Karyawan');
+  XLSX.writeFile(workbook, 'Template_Pembukuan_UMKM.xlsx');
 }
 
 export function exportFinancialReportXlsx(
   businessName: string,
   periodLabel: string,
   snapshot: UnifiedBusinessSnapshot,
-  datasets: StoredDataset[]
+  datasets: SavedDataset[]
 ): void {
-  const wb = XLSX.utils.book_new();
+  const workbook = XLSX.utils.book_new();
   const todayIso = new Date().toISOString().slice(0, 10);
-
   const summaryRows = [
     { Komponen: 'Nama Usaha', Nilai: businessName },
     { Komponen: 'Periode Laporan', Nilai: periodLabel },
@@ -185,45 +184,65 @@ export function exportFinancialReportXlsx(
     { Komponen: 'Total Unit Stok', Nilai: snapshot.totalStockUnits },
     { Komponen: 'Nilai Aset Stok (Modal)', Nilai: snapshot.inventoryAssetValue },
   ];
-
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(summaryRows), 'Ringkasan_Keuangan');
+  XLSX.utils.book_append_sheet(
+    workbook,
+    XLSX.utils.json_to_sheet(summaryRows),
+    'Ringkasan_Keuangan'
+  );
 
   if (snapshot.topProducts.length > 0) {
-    const productRows = snapshot.topProducts.map((p, idx) => ({
-      Peringkat: idx + 1,
-      Nama_Produk: p.name,
-      Kategori: p.category,
-      Qty_Terjual: p.qtySold,
-      Omzet: p.revenue,
-      HPP_Aktual: p.hpp,
-      Laba_Kotor: p.grossProfit,
+    const productRows = snapshot.topProducts.map((product, index) => ({
+      Peringkat: index + 1,
+      Nama_Produk: product.name,
+      Kategori: product.category,
+      Qty_Terjual: product.qtySold,
+      Omzet: product.revenue,
+      HPP_Aktual: product.hpp,
+      Laba_Kotor: product.grossProfit,
     }));
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(productRows), 'Performa_Produk');
+    XLSX.utils.book_append_sheet(
+      workbook,
+      XLSX.utils.json_to_sheet(productRows),
+      'Performa_Produk'
+    );
   }
 
   if (snapshot.dailyTrend.length > 0) {
-    const trendRows = snapshot.dailyTrend.map((d) => ({
-      Tanggal: d.date,
-      Jumlah_Transaksi: d.transactions,
-      Pemasukan: d.revenue,
-      Pengeluaran: d.expense,
-      Laba_Kotor_Aktual: d.grossProfit,
+    const trendRows = snapshot.dailyTrend.map((day) => ({
+      Tanggal: day.date,
+      Jumlah_Transaksi: day.transactions,
+      Pemasukan: day.revenue,
+      Pengeluaran: day.expense,
+      Laba_Kotor_Aktual: day.grossProfit,
     }));
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(trendRows), 'Tren_Harian');
+    XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet(trendRows), 'Tren_Harian');
   }
 
-  const salesRows = datasets.filter((d) => d.category === 'sales').flatMap((d) => d.rows);
-  if (salesRows.length > 0) {
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(salesRows), 'Detail_Penjualan');
+  // SavedDataset.rows hanya berisi sampel 25 baris, bukan seluruh data chunk.
+  const salesSampleRows = datasets
+    .filter((dataset) => dataset.category === 'penjualan')
+    .flatMap((dataset) => dataset.rows);
+  if (salesSampleRows.length > 0) {
+    XLSX.utils.book_append_sheet(
+      workbook,
+      XLSX.utils.json_to_sheet(salesSampleRows),
+      'Sampel_Penjualan'
+    );
   }
 
-  const financeRows = datasets.filter((d) => d.category === 'finance').flatMap((d) => d.rows);
-  if (financeRows.length > 0) {
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(financeRows), 'Detail_Kas');
+  const financeSampleRows = datasets
+    .filter((dataset) => dataset.category === 'keuangan')
+    .flatMap((dataset) => dataset.rows);
+  if (financeSampleRows.length > 0) {
+    XLSX.utils.book_append_sheet(
+      workbook,
+      XLSX.utils.json_to_sheet(financeSampleRows),
+      'Sampel_Kas'
+    );
   }
 
   const fileName = `Laporan_Keuangan_${sanitizeFileName(businessName)}_${todayIso}.xlsx`;
-  XLSX.writeFile(wb, fileName);
+  XLSX.writeFile(workbook, fileName);
 }
 
 export function exportFinancialReportCsv(
@@ -233,42 +252,39 @@ export function exportFinancialReportCsv(
   snapshot: UnifiedBusinessSnapshot
 ): void {
   const todayIso = new Date().toISOString().slice(0, 10);
-  const rp = (n: number) => formatFullRupiah(n, currency);
-
+  const formatCurrency = (value: number) => formatFullRupiah(value, currency);
   const lines = [
     ['Komponen Keuangan', 'Nominal Angka', 'Format Rupiah'],
     ['Nama Usaha', businessName, businessName],
     ['Periode Laporan', periodLabel, periodLabel],
     ['Tanggal Cetak', todayIso, todayIso],
-    ['Total Omzet Penjualan', String(snapshot.totalRevenue), rp(snapshot.totalRevenue)],
-    ['Pemasukan Lainnya', String(snapshot.otherIncome), rp(snapshot.otherIncome)],
-    ['HPP Aktual', String(snapshot.totalActualHpp), rp(snapshot.totalActualHpp)],
+    ['Total Omzet Penjualan', String(snapshot.totalRevenue), formatCurrency(snapshot.totalRevenue)],
+    ['Pemasukan Lainnya', String(snapshot.otherIncome), formatCurrency(snapshot.otherIncome)],
+    ['HPP Aktual', String(snapshot.totalActualHpp), formatCurrency(snapshot.totalActualHpp)],
     [
       'Laba Kotor Aktual',
       String(snapshot.totalGrossProfitActual),
-      rp(snapshot.totalGrossProfitActual),
+      formatCurrency(snapshot.totalGrossProfitActual),
     ],
     [
       'Margin Laba Kotor (%)',
       snapshot.grossMarginPercent.toFixed(2),
       `${snapshot.grossMarginPercent.toFixed(1)}%`,
     ],
-    ['Total Pengeluaran Kas', String(snapshot.totalExpense), rp(snapshot.totalExpense)],
-    ['Gaji Karyawan Bulanan', String(snapshot.monthlyPayroll), rp(snapshot.monthlyPayroll)],
+    ['Total Pengeluaran Kas', String(snapshot.totalExpense), formatCurrency(snapshot.totalExpense)],
+    ['Gaji Karyawan Bulanan', String(snapshot.monthlyPayroll), formatCurrency(snapshot.monthlyPayroll)],
     [
       'Arus Kas Operasional Bersih',
       String(snapshot.netOperatingCashflow),
-      rp(snapshot.netOperatingCashflow),
+      formatCurrency(snapshot.netOperatingCashflow),
     ],
-    ['Nilai Aset Stok', String(snapshot.inventoryAssetValue), rp(snapshot.inventoryAssetValue)],
+    ['Nilai Aset Stok', String(snapshot.inventoryAssetValue), formatCurrency(snapshot.inventoryAssetValue)],
   ];
-
   const csvContent =
     '\uFEFF' +
     lines
       .map((row) => row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(';'))
       .join('\n');
-
   const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
