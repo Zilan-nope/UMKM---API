@@ -5,18 +5,66 @@ import {
   FileText,
   LayoutDashboard,
   Settings,
+  Store,
   X,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import type { PageId } from '../../types/navigation';
-import { BrandLogo } from '../BrandLogo';
 
-const TOP_MENU_ITEMS: { id: PageId; label: string; icon: typeof LayoutDashboard }[] = [
-  { id: 'ringkasan', label: 'Ringkasan Usaha', icon: LayoutDashboard },
-  { id: 'analitik', label: 'Analitik & Kalender', icon: BarChart3 },
-  { id: 'database', label: 'Data & Import', icon: Database },
-  { id: 'laporan', label: 'Laporan Keuangan', icon: FileText },
-  { id: 'ai', label: 'Asisten AI', icon: Bot },
+const NAV_SECTIONS: {
+  label: string;
+  items: {
+    id: PageId;
+    label: string;
+    description: string;
+    icon: typeof LayoutDashboard;
+  }[];
+}[] = [
+  {
+    label: 'RUANG KERJA',
+    items: [
+      {
+        id: 'ringkasan',
+        label: 'Ringkasan',
+        description: 'Kondisi usaha',
+        icon: LayoutDashboard,
+      },
+    ],
+  },
+  {
+    label: 'DATA & WAWASAN',
+    items: [
+      {
+        id: 'analitik',
+        label: 'Analitik',
+        description: 'Tren dan pola transaksi',
+        icon: BarChart3,
+      },
+      {
+        id: 'database',
+        label: 'Data & import',
+        description: 'File dan catatan usaha',
+        icon: Database,
+      },
+      {
+        id: 'laporan',
+        label: 'Laporan keuangan',
+        description: 'Rekap dan pembukuan',
+        icon: FileText,
+      },
+    ],
+  },
+  {
+    label: 'PENDAMPING',
+    items: [
+      {
+        id: 'ai',
+        label: 'Asisten usaha',
+        description: 'Tanya data usaha',
+        icon: Bot,
+      },
+    ],
+  },
 ];
 
 export function Sidebar() {
@@ -28,88 +76,111 @@ export function Sidebar() {
     setMobileMenuOpen,
   } = useApp();
 
-  if (!mobileMenuOpen) return null;
+  const closeMobileMenu = () => setMobileMenuOpen(false);
 
-  const handleSelectPage = (page: PageId) => {
+  const selectPage = (page: PageId) => {
     setActivePage(page);
-    setMobileMenuOpen(false);
+    closeMobileMenu();
   };
 
+  const businessInitial = (businessProfile.name || 'U').trim().charAt(0).toUpperCase();
+
   return (
-    <div className="fixed inset-0 z-50 flex">
-      <div
-        className="fixed inset-0 bg-slate-950/40 backdrop-blur-xs transition-opacity"
-        onClick={() => setMobileMenuOpen(false)}
+    <>
+      <button
+        type="button"
+        className={`umkm-sidebar-backdrop ${mobileMenuOpen ? 'is-visible' : ''}`}
+        onClick={closeMobileMenu}
+        aria-label="Tutup navigasi"
+        tabIndex={mobileMenuOpen ? 0 : -1}
       />
 
-      <aside className="relative w-72 max-w-[82vw] h-full z-10 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col">
-        <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
-          <BrandLogo />
+      <aside className={`umkm-sidebar ${mobileMenuOpen ? 'is-open' : ''}`} aria-label="Navigasi utama">
+        <div className="umkm-sidebar-header">
+          <div className="umkm-brand-lockup">
+            <span className="umkm-brand-mark" aria-hidden="true">
+              <Store size={18} strokeWidth={2.1} />
+            </span>
+            <span className="umkm-brand-wordmark">
+              <strong>Smart<span>UMKM</span></strong>
+              <small>Dashboard pengelolaan usaha</small>
+            </span>
+          </div>
           <button
             type="button"
-            onClick={() => setMobileMenuOpen(false)}
-            className="p-2 rounded-xl text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
+            className="umkm-sidebar-close"
+            onClick={closeMobileMenu}
             aria-label="Tutup menu"
           >
-            <X className="w-5 h-5" />
+            <X size={19} />
           </button>
         </div>
 
-        <div className="px-5 pt-4 pb-1">
-          <p className="text-xs font-bold text-slate-700 dark:text-slate-200 truncate">
-            {businessProfile.name}
-          </p>
-          <p className="text-[11px] text-slate-400 truncate">
-            {businessProfile.city || 'UMKM'}
-          </p>
+        <div className="umkm-sidebar-business">
+          <span className="umkm-business-avatar">{businessInitial}</span>
+          <span className="umkm-business-copy">
+            <strong>{businessProfile.name || 'Usaha Anda'}</strong>
+            <small>{businessProfile.city || 'Lokasi belum diatur'}</small>
+          </span>
+          <span className="umkm-business-status" title="Profil usaha aktif" />
         </div>
 
-        <nav className="flex-1 px-3 py-4 space-y-2 overflow-y-auto">
-          {TOP_MENU_ITEMS.map((item) => {
-            const Icon = item.icon;
-            const isActive = activePage === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => handleSelectPage(item.id)}
-                className={`w-full flex items-center gap-3.5 px-4 py-3 rounded-xl text-left transition-colors ${
-                  isActive
-                    ? 'bg-emerald-600 text-white font-semibold'
-                    : 'text-slate-700 dark:text-slate-300 font-medium hover:bg-slate-100 dark:hover:bg-slate-800'
-                }`}
-              >
-                <Icon
-                  className={`w-5 h-5 shrink-0 ${
-                    isActive ? 'text-white' : 'text-slate-400'
-                  }`}
-                />
-                <span className="text-sm">{item.label}</span>
-              </button>
-            );
-          })}
+        <nav className="umkm-sidebar-nav">
+          {NAV_SECTIONS.map((section) => (
+            <div className="umkm-nav-section" key={section.label}>
+              <p className="umkm-nav-section-label">{section.label}</p>
+              <div className="umkm-nav-items">
+                {section.items.map((item) => {
+                  const Icon = item.icon;
+                  const isActive = activePage === item.id;
+
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      className={`umkm-nav-item ${isActive ? 'is-active' : ''}`}
+                      onClick={() => selectPage(item.id)}
+                      aria-current={isActive ? 'page' : undefined}
+                    >
+                      <span className="umkm-nav-icon">
+                        <Icon size={18} strokeWidth={isActive ? 2.15 : 1.85} />
+                      </span>
+                      <span className="umkm-nav-labels">
+                        <strong>{item.label}</strong>
+                        <small>{item.description}</small>
+                      </span>
+                      {isActive && <span className="umkm-nav-active-mark" aria-hidden="true" />}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
         </nav>
 
-        {/* Pengaturan ditempatkan di bagian paling bawah */}
-        <div className="mt-auto p-3 border-t border-slate-200 dark:border-slate-800">
+        <div className="umkm-sidebar-footer">
+          <div className="umkm-local-note">
+            <span className="umkm-local-note-icon"><Database size={15} /></span>
+            <span>
+              <strong>Data tersimpan lokal</strong>
+              <small>Data utama ada di perangkat ini.</small>
+            </span>
+          </div>
+
           <button
             type="button"
-            onClick={() => handleSelectPage('pengaturan')}
-            className={`w-full flex items-center gap-3.5 px-4 py-3 rounded-xl text-left transition-colors ${
-              activePage === 'pengaturan'
-                ? 'bg-emerald-600 text-white font-semibold'
-                : 'text-slate-700 dark:text-slate-300 font-medium hover:bg-slate-100 dark:hover:bg-slate-800'
-            }`}
+            className={`umkm-settings-link ${activePage === 'pengaturan' ? 'is-active' : ''}`}
+            onClick={() => selectPage('pengaturan')}
+            aria-current={activePage === 'pengaturan' ? 'page' : undefined}
           >
-            <Settings
-              className={`w-5 h-5 shrink-0 ${
-                activePage === 'pengaturan' ? 'text-white' : 'text-slate-400'
-              }`}
-            />
-            <span className="text-sm">Pengaturan</span>
+            <Settings size={18} strokeWidth={1.9} />
+            <span>Pengaturan</span>
           </button>
+          <p className="umkm-sidebar-version">UMKM+ · Dashboard usaha</p>
         </div>
       </aside>
-    </div>
+    </>
   );
 }
+
+export default Sidebar;

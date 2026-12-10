@@ -1,4 +1,6 @@
-import { Menu, Plus } from 'lucide-react';
+import './styles/umkm-refresh.css';
+
+import { Database, Menu, Moon, Plus, Sun } from 'lucide-react';
 import { Sidebar } from './components/layout/Sidebar';
 import { AppProvider, useApp } from './context/AppContext';
 import { AiAssistantPage } from './pages/AiAssistantPage';
@@ -11,80 +13,129 @@ import type { PageId } from './types/navigation';
 
 const PAGE_META: Record<PageId, { title: string; subtitle: string }> = {
   ringkasan: {
-    title: 'Ringkasan Usaha',
-    subtitle: 'Omzet aktual, HPP, laba kotor & kondisi stok',
+    title: 'Ringkasan usaha',
+    subtitle: 'Gambaran kondisi penjualan, laba, stok, dan arus kas.',
   },
   analitik: {
-    title: 'Analitik & Kalender Waktu',
-    subtitle: 'Lihat performa harian, mingguan, bulanan & kalender transaksi',
+    title: 'Analitik usaha',
+    subtitle: 'Telusuri tren penjualan dan pola transaksi dari waktu ke waktu.',
   },
   database: {
-    title: 'Data & Import',
-    subtitle: 'Unggah CSV/Excel dan kelola seluruh catatan usaha',
+    title: 'Data & import',
+    subtitle: 'Kelola sumber data dan catatan usaha dalam satu tempat.',
   },
   laporan: {
-    title: 'Laporan Keuangan',
-    subtitle: 'Laba rugi, arus kas & ekspor laporan pembukuan',
+    title: 'Laporan keuangan',
+    subtitle: 'Tinjau hasil usaha dan siapkan laporan pembukuan.',
   },
   ai: {
-    title: 'Asisten AI Usaha',
-    subtitle: 'Tanya jawab cepat berbasis data aktual usaha Anda',
+    title: 'Asisten usaha',
+    subtitle: 'Ajukan pertanyaan berdasarkan data usaha yang tersimpan.',
   },
   pengaturan: {
     title: 'Pengaturan',
-    subtitle: 'Profil toko UMKM, API Key AI & preferensi tampilan',
+    subtitle: 'Atur profil usaha, koneksi AI, dan preferensi aplikasi.',
   },
 };
 
 function AppShell() {
-  const { activePage, setActivePage, setMobileMenuOpen } = useApp();
-  const meta = PAGE_META[activePage] || PAGE_META.ringkasan;
+  const {
+    activePage,
+    setActivePage,
+    setMobileMenuOpen,
+    mobileMenuOpen,
+    businessProfile,
+    darkMode,
+    toggleDarkMode,
+  } = useApp();
+
+  const meta = PAGE_META[activePage] ?? PAGE_META.ringkasan;
+  const today = new Intl.DateTimeFormat('id-ID', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  }).format(new Date());
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col">
+    <div className="umkm-app-shell">
       <Sidebar />
 
-      <header className="sticky top-0 z-20 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xs border-b border-slate-200 dark:border-slate-800">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen(true)}
-              className="p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 shrink-0"
-              aria-label="Buka menu navigasi"
-            >
-              <Menu className="w-5 h-5" />
-            </button>
+      <div className="umkm-workspace">
+        <header className="umkm-topbar">
+          <div className="umkm-topbar-inner">
+            <div className="umkm-topbar-heading">
+              <button
+                type="button"
+                className="umkm-mobile-toggle"
+                onClick={() => setMobileMenuOpen(true)}
+                aria-label="Buka navigasi"
+                aria-expanded={mobileMenuOpen}
+              >
+                <Menu size={20} />
+              </button>
 
-            <div className="min-w-0">
-              <h1 className="text-base sm:text-lg font-extrabold tracking-tight truncate">
-                {meta.title}
-              </h1>
-              <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
-                {meta.subtitle}
-              </p>
+              <div className="umkm-topbar-copy">
+                <span className="umkm-topbar-context">
+                  {businessProfile.name || 'Usaha Anda'}
+                </span>
+                <span className="umkm-topbar-current">{meta.title}</span>
+              </div>
+            </div>
+
+            <div className="umkm-topbar-actions">
+              <div className="umkm-storage-indicator" title="Data utama disimpan di perangkat ini">
+                <Database size={15} strokeWidth={1.9} />
+                <span>Data lokal</span>
+              </div>
+
+              <span className="umkm-topbar-date">{today}</span>
+
+              <button
+                type="button"
+                className="umkm-icon-button"
+                onClick={toggleDarkMode}
+                aria-label={darkMode ? 'Aktifkan mode terang' : 'Aktifkan mode gelap'}
+                title={darkMode ? 'Mode terang' : 'Mode gelap'}
+              >
+                {darkMode ? <Sun size={18} /> : <Moon size={18} />}
+              </button>
+
+              <button
+                type="button"
+                className="umkm-primary-button"
+                onClick={() => setActivePage('database')}
+              >
+                <Plus size={17} strokeWidth={2.2} />
+                <span>Tambah data</span>
+              </button>
             </div>
           </div>
+        </header>
 
-          <button
-            type="button"
-            onClick={() => setActivePage('database')}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold shadow-xs shrink-0"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Impor / Catat Data</span>
-          </button>
-        </div>
-      </header>
+        <main className="umkm-main">
+          <div className="umkm-page-intro">
+            <div>
+              <p className="umkm-page-kicker">
+                {businessProfile.businessType || 'Usaha'}
+                {businessProfile.city ? ` · ${businessProfile.city}` : ''}
+              </p>
+              <h1>{meta.title}</h1>
+              <p className="umkm-page-subtitle">{meta.subtitle}</p>
+            </div>
+            <span className="umkm-page-date-mobile">{today}</span>
+          </div>
 
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
-        {activePage === 'ringkasan' && <OverviewPage />}
-        {activePage === 'analitik' && <AnalyticsPage />}
-        {activePage === 'database' && <DatabasePage />}
-        {activePage === 'laporan' && <ReportsPage />}
-        {activePage === 'ai' && <AiAssistantPage />}
-        {activePage === 'pengaturan' && <SettingsPage />}
-      </main>
+          <section className="umkm-page-content" key={activePage}>
+            {activePage === 'ringkasan' && <OverviewPage />}
+            {activePage === 'analitik' && <AnalyticsPage />}
+            {activePage === 'database' && <DatabasePage />}
+            {activePage === 'laporan' && <ReportsPage />}
+            {activePage === 'ai' && <AiAssistantPage />}
+            {activePage === 'pengaturan' && <SettingsPage />}
+          </section>
+        </main>
+      </div>
     </div>
   );
 }
