@@ -1,0 +1,147 @@
+/* Desktop: sidebar is an overlay drawer and does not consume workspace width. */
+@media (min-width: 821px) {
+  .umkm-workspace {
+    margin-left: 0 !important;
+  }
+
+  .umkm-sidebar {
+    transform: translateX(calc(-100% + 11px));
+    box-shadow: 12px 0 32px rgba(13, 28, 19, 0.08);
+    will-change: transform;
+  }
+
+  .umkm-sidebar.is-desktop-open {
+    transform: translateX(0);
+    box-shadow: 18px 0 44px rgba(13, 28, 19, 0.14);
+  }
+
+  .umkm-sidebar-edge-trigger {
+    position: fixed;
+    z-index: 51;
+    inset: 0 auto 0 0;
+    display: grid;
+    width: 14px;
+    place-items: center;
+    border: 0;
+    background: transparent;
+    padding: 0;
+    cursor: pointer;
+  }
+
+  .umkm-sidebar-edge-trigger span {
+    width: 3px;
+    height: 42px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--umkm-brand) 45%, transparent);
+    opacity: .55;
+    transition: opacity 150ms ease, height 150ms ease;
+  }
+
+  .umkm-sidebar-edge-trigger:hover span,
+  .umkm-sidebar-edge-trigger:focus-visible span {
+    height: 58px;
+    opacity: 1;
+  }
+
+  .umkm-sidebar-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .umkm-sidebar-pin {
+    display: inline-grid;
+    width: 32px;
+    height: 32px;
+    place-items: center;
+    border: 1px solid var(--umkm-line);
+    border-radius: 9px;
+    background: var(--umkm-panel-soft);
+    color: var(--umkm-muted);
+    cursor: pointer;
+  }
+
+  .umkm-sidebar-pin[aria-pressed="true"] {
+    background: var(--umkm-brand-soft);
+    color: var(--umkm-brand-dark);
+  }
+
+  .umkm-sidebar-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+
+  .umkm-sidebar-backdrop {
+    display: none !important;
+  }
+}
+
+@media (max-width: 820px) {
+  .umkm-sidebar-edge-trigger,
+  .umkm-sidebar-pin {
+    display: none !important;
+  }
+
+  .umkm-sidebar-header-actions {
+    display: flex;
+    align-items: center;
+  }
+
+  .umkm-sidebar {
+    transform: translateX(-102%);
+  }
+
+  .umkm-sidebar.is-desktop-open {
+    transform: translateX(-102%);
+  }
+
+  .umkm-sidebar.is-open {
+    transform: translateX(0);
+  }
+
+  .umkm-workspace {
+    margin-left: 0 !important;
+  }
+}
+
+/* Touch laptops/tablets wider than the mobile breakpoint still need a visible menu control. */
+@media (hover: none) and (pointer: coarse) and (min-width: 821px) {
+  .umkm-sidebar-edge-trigger {
+    display: none !important;
+  }
+
+  .umkm-mobile-toggle {
+    display: inline-grid !important;
+  }
+
+  .umkm-sidebar {
+    transform: translateX(-102%);
+  }
+
+  .umkm-sidebar.is-desktop-open {
+    transform: translateX(-102%);
+  }
+
+  .umkm-sidebar.is-open {
+    transform: translateX(0);
+  }
+
+  .umkm-sidebar-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 49;
+    display: block;
+    border: 0;
+    background: rgba(15, 25, 18, .34);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 180ms ease;
+  }
+
+  .umkm-sidebar-backdrop.is-visible {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}

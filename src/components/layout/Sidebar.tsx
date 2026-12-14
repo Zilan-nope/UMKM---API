@@ -4,10 +4,13 @@ import {
   Database,
   FileText,
   LayoutDashboard,
+  Pin,
   Settings,
+  ShoppingCart,
   Store,
   X,
 } from 'lucide-react';
+import { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import type { PageId } from '../../types/navigation';
 
@@ -21,48 +24,29 @@ const NAV_SECTIONS: {
   }[];
 }[] = [
   {
+    label: 'TRANSAKSI',
+    items: [
+      { id: 'kasir', label: 'Kasir', description: 'Transaksi penjualan', icon: ShoppingCart },
+    ],
+  },
+  {
     label: 'RUANG KERJA',
     items: [
-      {
-        id: 'ringkasan',
-        label: 'Ringkasan',
-        description: 'Kondisi usaha',
-        icon: LayoutDashboard,
-      },
+      { id: 'ringkasan', label: 'Ringkasan', description: 'Kondisi usaha', icon: LayoutDashboard },
     ],
   },
   {
     label: 'DATA & WAWASAN',
     items: [
-      {
-        id: 'analitik',
-        label: 'Analitik',
-        description: 'Tren dan pola transaksi',
-        icon: BarChart3,
-      },
-      {
-        id: 'database',
-        label: 'Data & import',
-        description: 'File dan catatan usaha',
-        icon: Database,
-      },
-      {
-        id: 'laporan',
-        label: 'Laporan keuangan',
-        description: 'Rekap dan pembukuan',
-        icon: FileText,
-      },
+      { id: 'analitik', label: 'Analitik', description: 'Tren dan pola transaksi', icon: BarChart3 },
+      { id: 'database', label: 'Data & import', description: 'File dan catatan usaha', icon: Database },
+      { id: 'laporan', label: 'Laporan keuangan', description: 'Rekap dan pembukuan', icon: FileText },
     ],
   },
   {
     label: 'PENDAMPING',
     items: [
-      {
-        id: 'ai',
-        label: 'Asisten usaha',
-        description: 'Tanya data usaha',
-        icon: Bot,
-      },
+      { id: 'ai', label: 'Asisten usaha', description: 'Tanya data usaha', icon: Bot },
     ],
   },
 ];
@@ -75,18 +59,36 @@ export function Sidebar() {
     mobileMenuOpen,
     setMobileMenuOpen,
   } = useApp();
+  const [desktopHoverOpen, setDesktopHoverOpen] = useState(false);
+  const [desktopPinned, setDesktopPinned] = useState(false);
+  const desktopOpen = desktopHoverOpen || desktopPinned;
 
   const closeMobileMenu = () => setMobileMenuOpen(false);
-
+  const closeDesktopMenu = () => {
+    setDesktopHoverOpen(false);
+    setDesktopPinned(false);
+  };
   const selectPage = (page: PageId) => {
     setActivePage(page);
     closeMobileMenu();
+    if (!desktopPinned) setDesktopHoverOpen(false);
   };
-
   const businessInitial = (businessProfile.name || 'U').trim().charAt(0).toUpperCase();
 
   return (
     <>
+      <button
+        type="button"
+        className="umkm-sidebar-edge-trigger"
+        onMouseEnter={() => setDesktopHoverOpen(true)}
+        onFocus={() => setDesktopHoverOpen(true)}
+        onClick={() => setDesktopHoverOpen(true)}
+        aria-label="Tampilkan navigasi samping"
+        title="Tampilkan navigasi"
+      >
+        <span />
+      </button>
+
       <button
         type="button"
         className={`umkm-sidebar-backdrop ${mobileMenuOpen ? 'is-visible' : ''}`}
@@ -95,7 +97,14 @@ export function Sidebar() {
         tabIndex={mobileMenuOpen ? 0 : -1}
       />
 
-      <aside className={`umkm-sidebar ${mobileMenuOpen ? 'is-open' : ''}`} aria-label="Navigasi utama">
+      <aside
+        className={`umkm-sidebar ${mobileMenuOpen ? 'is-open' : ''} ${desktopOpen ? 'is-desktop-open' : ''}`}
+        aria-label="Navigasi utama"
+        onMouseEnter={() => setDesktopHoverOpen(true)}
+        onMouseLeave={() => {
+          if (!desktopPinned) setDesktopHoverOpen(false);
+        }}
+      >
         <div className="umkm-sidebar-header">
           <div className="umkm-brand-lockup">
             <span className="umkm-brand-mark" aria-hidden="true">
@@ -106,14 +115,32 @@ export function Sidebar() {
               <small>Dashboard pengelolaan usaha</small>
             </span>
           </div>
-          <button
-            type="button"
-            className="umkm-sidebar-close"
-            onClick={closeMobileMenu}
-            aria-label="Tutup menu"
-          >
-            <X size={19} />
-          </button>
+          <div className="umkm-sidebar-header-actions">
+            <button
+              type="button"
+              className="umkm-sidebar-pin"
+              onClick={() => {
+                setDesktopPinned((previous) => !previous);
+                setDesktopHoverOpen(true);
+              }}
+              aria-label={desktopPinned ? 'Lepas kunci sidebar' : 'Kunci sidebar tetap terbuka'}
+              aria-pressed={desktopPinned}
+              title={desktopPinned ? 'Lepas kunci' : 'Kunci sidebar'}
+            >
+              <Pin size={15} />
+            </button>
+            <button
+              type="button"
+              className="umkm-sidebar-close"
+              onClick={() => {
+                closeMobileMenu();
+                closeDesktopMenu();
+              }}
+              aria-label="Tutup menu"
+            >
+              <X size={19} />
+            </button>
+          </div>
         </div>
 
         <div className="umkm-sidebar-business">
@@ -133,7 +160,6 @@ export function Sidebar() {
                 {section.items.map((item) => {
                   const Icon = item.icon;
                   const isActive = activePage === item.id;
-
                   return (
                     <button
                       key={item.id}
@@ -166,7 +192,6 @@ export function Sidebar() {
               <small>Data utama ada di perangkat ini.</small>
             </span>
           </div>
-
           <button
             type="button"
             className={`umkm-settings-link ${activePage === 'pengaturan' ? 'is-active' : ''}`}

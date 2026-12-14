@@ -55,6 +55,7 @@ interface AppContextValue {
   deleteDataset: (id: string) => Promise<void>;
   clearDatasets: () => Promise<void>;
   resetAllData: () => Promise<void>;
+  refreshDatasets: () => Promise<void>;
   isLoadingDatasets: boolean;
   mobileMenuOpen: boolean;
   setMobileMenuOpen: (open: boolean) => void;
@@ -77,7 +78,8 @@ const THEME_STORAGE_KEY = 'smart_umkm_dark_mode';
 const AppContext = createContext<AppContextValue | null>(null);
 
 export function AppProvider({ children }: { children: ReactNode }) {
-  const [activePage, setActivePage] = useState<PageId>('ringkasan');
+  // POS menjadi halaman pertama setiap kali aplikasi dibuka.
+  const [activePage, setActivePage] = useState<PageId>('kasir');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isLoadingDatasets, setIsLoadingDatasets] = useState(true);
   const [savedDatasets, setSavedDatasets] = useState<SavedDataset[]>([]);
@@ -86,10 +88,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
     try {
       const raw = localStorage.getItem(PROFILE_STORAGE_KEY);
       if (raw) {
-        return { ...DEFAULT_PROFILE, ...(JSON.parse(raw) as Partial<BusinessProfile>) };
+        return {
+          ...DEFAULT_PROFILE,
+          ...(JSON.parse(raw) as Partial<BusinessProfile>),
+        };
       }
     } catch {
-      // Abaikan
+      // Abaikan data profil lokal yang tidak dapat dibaca.
     }
     return DEFAULT_PROFILE;
   });
@@ -108,9 +113,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
     try {
       localStorage.setItem(THEME_STORAGE_KEY, String(darkMode));
     } catch {
-      // Abaikan
+      // Mode tampilan tetap berfungsi walau localStorage tidak tersedia.
     }
   }, [darkMode]);
+
+  const refreshDatasets = useCallback(async () => {
+    const loaded = await loadAllDatasetsLight();
+    setSavedDatasets(loaded);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -118,7 +128,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
       .then((loaded) => {
         if (active) setSavedDatasets(loaded);
       })
-      .catch(() => {})
+      .catch(() => {
+        // Halaman tetap dapat dibuka; halaman data menampilkan status kosong/error.
+      })
       .finally(() => {
         if (active) setIsLoadingDatasets(false);
       });
@@ -132,17 +144,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
     try {
       localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(next));
     } catch {
-      // Abaikan
+      // Abaikan kegagalan penyimpanan preferensi.
     }
   }, []);
 
   const updateBusinessProfile = useCallback((patch: Partial<BusinessProfile>) => {
-    setBusinessProfileState((prev) => {
-      const merged = { ...prev, ...patch };
+    setBusinessProfileState((previous) => {
+      const merged = { ...previous, ...patch };
       try {
         localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(merged));
       } catch {
-        // Abaikan
+        // Abaikan kegagalan penyimpanan preferensi.
       }
       return merged;
     });
@@ -154,14 +166,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
       onProgress?: (percent: number) => void
     ): Promise<SavedDataset> => {
       const lightSaved = await saveDatasetChunked(dataset, onProgress);
-      setSavedDatasets((prev) => {
-        const idx = prev.findIndex((d) => d.id === lightSaved.id);
-        if (idx >= 0) {
-          const copy = prev.slice();
-          copy[idx] = lightSaved;
+      setSavedDatasets((previous) => {
+        const index = previous.findIndex((item) => item.id === lightSaved.id);
+        if (index >= 0) {
+          const copy = previous.slice();
+          copy[index] = lightSaved;
           return copy;
         }
-        return [...prev, lightSaved];
+        return [...previous, lightSaved];
       });
       return lightSaved;
     },
@@ -170,7 +182,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const removeDataset = useCallback(async (id: string) => {
     await deleteDatasetChunked(id);
-    setSavedDatasets((prev) => prev.filter((d) => d.id !== id));
+    setSavedDatasets((previous) => previous.filter((dataset) => dataset.id !== id));
   }, []);
 
   const clearDatasets = useCallback(async () => {
@@ -179,7 +191,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const toggleDarkMode = useCallback(() => {
-    setDarkModeState((v) => !v);
+    setDarkModeState((value) => !value);
   }, []);
 
   return (
@@ -198,6 +210,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         deleteDataset: removeDataset,
         clearDatasets,
         resetAllData: clearDatasets,
+        refreshDatasets,
         isLoadingDatasets,
         mobileMenuOpen,
         setMobileMenuOpen,
@@ -212,7 +225,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 }
 
 export function useApp(): AppContextValue {
-  const ctx = useContext(AppContext);
-  if (!ctx) throw new Error('useApp harus digunakan di dalam AppProvider');
-  return ctx;
+  const context = useContext(AppContext);
+  if (!context) throw new Error('useApp harus digunakan di dalam AppProvider');
+  return context;
 }

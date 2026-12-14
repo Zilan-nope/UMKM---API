@@ -1,4 +1,5 @@
 export type PageId =
+  | 'kasir'
   | 'ringkasan'
   | 'analitik'
   | 'database'
