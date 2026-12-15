@@ -2,19 +2,33 @@ import { Store, TrendingUp } from 'lucide-react';
 
 interface BrandLogoProps {
   compact?: boolean;
+  size?: 'sm' | 'md' | 'lg';
+  showText?: boolean;
+  subtitle?: string;
 }
 
-export function BrandLogo({ compact = false }: BrandLogoProps) {
+export function BrandLogo({
+  compact = false,
+  size = 'md',
+  showText = true,
+  subtitle = 'Asisten Pembukuan & Analisis',
+}: BrandLogoProps) {
+  const logoSize = size === 'lg' ? 'w-12 h-12' : size === 'sm' ? 'w-8 h-8' : 'w-10 h-10';
+  const iconSize = size === 'lg' ? 'w-6 h-6' : size === 'sm' ? 'w-4 h-4' : 'w-5 h-5';
+  const showWordmark = !compact && showText;
+
   return (
     <div className="flex items-center gap-3 select-none">
-      <div className="relative w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-700 text-white flex items-center justify-center shadow-sm shrink-0">
-        <Store className="w-5 h-5" />
+      <div
+        className={`relative ${logoSize} rounded-xl bg-gradient-to-br from-emerald-500 to-teal-700 text-white flex items-center justify-center shadow-sm shrink-0`}
+      >
+        <Store className={iconSize} />
         <span className="absolute -bottom-1 -right-1 w-4 h-4 rounded-md bg-amber-400 text-slate-900 flex items-center justify-center shadow-xs">
           <TrendingUp className="w-2.5 h-2.5 stroke-[2.5]" />
         </span>
       </div>
 
-      {!compact && (
+      {showWordmark && (
         <div className="min-w-0">
           <div className="flex items-center gap-1.5">
             <span className="font-extrabold text-base tracking-tight text-slate-900 dark:text-white">
@@ -24,9 +38,11 @@ export function BrandLogo({ compact = false }: BrandLogoProps) {
               BI
             </span>
           </div>
-          <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
-            Asisten Pembukuan & Analisis
-          </p>
+          {subtitle && (
+            <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+              {subtitle}
+            </p>
+          )}
         </div>
       )}
     </div>

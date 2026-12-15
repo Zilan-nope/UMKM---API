@@ -1,4 +1,4 @@
-import type { StoredDataset } from '../../context/AppContext';
+import type { SavedDataset } from '../datasetStorage';
 import { buildUnifiedBusinessSnapshot } from '../analyticsEngine';
 import { normalizeBusinessDate } from '../dateUtils';
 import { normalizeAndValidateRows, suggestColumnMappings } from '../fileParser';
@@ -47,8 +47,7 @@ export function runFinancialAccuracyTests(): string {
         },
         { Tanggal: '', Nama_Produk: 'TOTAL', Qty: '', Harga_Satuan: '', Total: 280000 },
       ],
-      skippedEmptyRows: 0,
-      truncatedByRowLimit: false,
+      hasGeneratedHeaders: false,
     },
     'sales',
     mappings,
@@ -57,13 +56,12 @@ export function runFinancialAccuracyTests(): string {
   assertEqual(validationRun.validation.skippedSummaryRows, 1, 'Baris TOTAL dilewati');
   assertEqual(validationRun.validation.duplicateInFileCount, 1, 'Duplikat dalam file terdeteksi');
 
-  const datasets: StoredDataset[] = [
+  const datasets: SavedDataset[] = [
     {
       id: 'inv_1',
-      fileName: 'Katalog.xlsx',
       name: 'Katalog.xlsx',
-      category: 'inventory',
-      columns: ['Nama_Produk', 'Stok_Saat_Ini', 'Stok_Minimum', 'Harga_Modal', 'Harga_Jual'],
+      category: 'produk',
+      rowCount: 1,
       rows: [
         {
           Nama_Produk: 'Minyak 2L',
@@ -73,14 +71,13 @@ export function runFinancialAccuracyTests(): string {
           Harga_Jual: 36000,
         },
       ],
-      uploadedAt: '2026-11-16T00:00:00Z',
+      createdAt: '2026-11-16T00:00:00Z',
     },
     {
       id: 'sal_1',
-      fileName: 'Penjualan.xlsx',
       name: 'Penjualan.xlsx',
-      category: 'sales',
-      columns: ['Tanggal', 'Nama_Produk', 'Qty', 'Harga_Satuan', 'Harga_Modal', 'Total'],
+      category: 'penjualan',
+      rowCount: 3,
       rows: [
         {
           Tanggal: '2026-11-16',
@@ -107,14 +104,13 @@ export function runFinancialAccuracyTests(): string {
           Total: 10000,
         },
       ],
-      uploadedAt: '2026-11-16T00:00:00Z',
+      createdAt: '2026-11-16T00:00:00Z',
     },
     {
       id: 'fin_1',
-      fileName: 'Kas.xlsx',
       name: 'Kas.xlsx',
-      category: 'finance',
-      columns: ['Tanggal', 'Nama_Barang_Keperluan', 'Nominal', 'Jenis'],
+      category: 'keuangan',
+      rowCount: 2,
       rows: [
         {
           Tanggal: '2026-11-16',
@@ -129,15 +125,16 @@ export function runFinancialAccuracyTests(): string {
           Jenis: 'Pemasukan',
         },
       ],
-      uploadedAt: '2026-11-16T00:00:00Z',
+      createdAt: '2026-11-16T00:00:00Z',
     },
   ];
 
   const snap = buildUnifiedBusinessSnapshot(datasets);
   assertEqual(snap.totalRevenue, 258000, 'Total omzet aktual = 140.000 + 108.000 + 10.000');
-  assertEqual(snap.totalActualHpp, 220000, 'Total HPP aktual = 124.000 + 96.000');
-  assertEqual(snap.totalGrossProfitActual, 28000, 'Laba kotor aktual = 16.000 + 12.000');
-  assertEqual(snap.salesWithoutHppCount, 1, '1 transaksi terdeteksi belum punya data HPP');
+  assertEqual(snap.totalActualHpp, 124000, 'Total HPP aktual = 62.000 x 2');
+  assertEqual(snap.totalGrossProfitActual, 134000, 'Laba kotor aktual = omzet - HPP aktual');
+  assertEqual(snap.productsWithoutHppCount, 2, '2 produk belum memiliki data HPP');
+  assertEqual(snap.revenueWithoutHpp, 118000, 'Omzet produk tanpa HPP = 108.000 + 10.000');
   assertEqual(snap.totalExpense, 50000, 'Total pengeluaran kas = 50.000');
   assertEqual(snap.otherIncome, 15000, 'Pemasukan lain kas = 15.000');
   assertEqual(snap.dailyTrend[0].date, '2026-11-14', 'Tanggal paling awal terurut di indeks 0');

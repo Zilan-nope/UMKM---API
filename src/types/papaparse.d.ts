@@ -33,6 +33,7 @@ declare module 'papaparse' {
 
   interface PapaStatic {
     parse<T = Record<string, unknown>>(input: string, config?: ParseConfig<T>): ParseResult<T>;
+    parse<T = Record<string, unknown>>(input: File | Blob, config: ParseConfig<T>): void;
   }
 
   const Papa: PapaStatic;
